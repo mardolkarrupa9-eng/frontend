@@ -1,4 +1,5 @@
 import { useState } from "react";
+import api from "../lib/axios";
 import { useNavigate } from "react-router-dom";
 
 type Mode = "login" | "signup";
@@ -48,7 +49,24 @@ const LoginPage = () => {
     setLoginErrors(e);
     return !e.email && !e.password;
   };
-  const handleLogin = (ev: React.FormEvent) => { ev.preventDefault(); if (validateLogin()) navigate("/"); };
+  const handleLogin = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validateLogin()) return;
+    try {
+      const res = await api.post("/auth/login", {
+        email: loginForm.email,
+        password: loginForm.password,
+      });
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("userName", res.data.user.name);
+      localStorage.setItem("userRole", res.data.user.role);
+      window.dispatchEvent(new Event("storage"));
+      navigate("/");
+    } catch (err: any) {
+      const msg = err.response?.data?.error || "Login failed";
+      setLoginErrors(p => ({ ...p, email: msg }));
+    }
+  };
 
   const [signupForm, setSignupForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [signupErrors, setSignupErrors] = useState({ name: "", email: "", password: "", confirm: "" });
@@ -69,7 +87,26 @@ const LoginPage = () => {
     setSignupErrors(e);
     return !Object.values(e).some(Boolean);
   };
-  const handleSignup = (ev: React.FormEvent) => { ev.preventDefault(); if (validateSignup()) navigate("/"); };
+  const handleSignup = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validateSignup()) return;
+    try {
+      const res = await api.post("/auth/register", {
+        name: signupForm.name,
+        email: signupForm.email,
+        password: signupForm.password,
+        role: "CARESEEKER",
+      });
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("userName", res.data.user.name);
+      localStorage.setItem("userRole", res.data.user.role);
+      window.dispatchEvent(new Event("storage"));
+      navigate("/");
+    } catch (err: any) {
+      const msg = err.response?.data?.error || "Registration failed";
+      setSignupErrors(p => ({ ...p, email: msg }));
+    }
+  };
 
   const activeBtn = { background: "#E9F7F5", color: "#21867A" };
   const inactiveBtn = { background: "rgba(233,247,245,0.15)", color: "white" };
